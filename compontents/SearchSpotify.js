@@ -34,7 +34,7 @@ export default function SearchSpotify({
   useEffect(() => {
     if (username && roomNumber) {
       const userSongs = JSON.parse(
-        localStorage.getItem(`userSongs-${roomNumber}`) || "{}"
+        localStorage.getItem(`userSongs-${roomNumber}`) || "{}",
       );
       if (userSongs[username]) {
         setHasAddedSong(true);
@@ -47,7 +47,9 @@ export default function SearchSpotify({
   }, [username, roomNumber]);
 
   async function handleSubmit() {
-    await fetch(`/api/search?searchTerm=${searchTerm}`).then(async (res) => {
+    await fetch(
+      `/api/search?searchTerm=${encodeURIComponent(searchTerm)}`,
+    ).then(async (res) => {
       const data = await res.json();
       events.songSearchPerformed(searchTerm, data.items?.length || 0);
       if (onSearchPerformed) onSearchPerformed();
@@ -82,7 +84,7 @@ export default function SearchSpotify({
         if (res.ok) {
           // Store that this user has added a song
           const userSongs = JSON.parse(
-            localStorage.getItem(`userSongs-${roomNumber}`) || "{}"
+            localStorage.getItem(`userSongs-${roomNumber}`) || "{}",
           );
           userSongs[username] = {
             trackId: song,
@@ -92,7 +94,7 @@ export default function SearchSpotify({
           };
           localStorage.setItem(
             `userSongs-${roomNumber}`,
-            JSON.stringify(userSongs)
+            JSON.stringify(userSongs),
           );
 
           events.songAdded("search", roomNumber);
@@ -103,7 +105,9 @@ export default function SearchSpotify({
           // Server-side rate limit: user already added a song
           events.songAddRejected("already_added_one", roomNumber);
           const data = await res.json();
-          setMessage(data.error || "You have already added a song to this room");
+          setMessage(
+            data.error || "You have already added a song to this room",
+          );
           setHasAddedSong(true);
         } else {
           setMessage(addSongsMessage("songs", res.status));
@@ -119,7 +123,6 @@ export default function SearchSpotify({
         setLoading(false);
       });
   }
-
 
   return (
     <>
@@ -155,8 +158,11 @@ export default function SearchSpotify({
                     type='text'
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder='start typing....'
+                    placeholder='e.g. mr brightside killers'
                   />
+                  <p className='search-hint'>
+                    Tip: type the song and the artist together.
+                  </p>
                   <Button
                     className='w-50 mt-2'
                     type='submit'
@@ -169,7 +175,7 @@ export default function SearchSpotify({
               </Row>
               {searchTerm ? (
                 <Row>
-                  <Col>
+                  <Col className='search-results'>
                     {searchData.items.map((result) => (
                       <Row key={result.id}>
                         <Col xs={12} sm={12} md={12} lg={12}>
@@ -199,7 +205,7 @@ export default function SearchSpotify({
                                   addToPlaylist(
                                     result.id,
                                     result.name,
-                                    result.artists[0].name
+                                    result.artists[0].name,
                                   )
                                 }
                                 disabled={loading}
@@ -219,6 +225,12 @@ export default function SearchSpotify({
                         </Col>
                       </Row>
                     ))}
+                    <Row>
+                      <Col className='search-hint m-3'>
+                        Not seeing your song? Add the artist name and search
+                        again.
+                      </Col>
+                    </Row>
                   </Col>
                 </Row>
               ) : (
@@ -251,7 +263,7 @@ export default function SearchSpotify({
                   roomNumber={roomNumber}
                   onSongAdded={(trackId, trackName, artistName) => {
                     const userSongs = JSON.parse(
-                      localStorage.getItem(`userSongs-${roomNumber}`) || "{}"
+                      localStorage.getItem(`userSongs-${roomNumber}`) || "{}",
                     );
                     userSongs[username] = {
                       trackId,
@@ -261,7 +273,7 @@ export default function SearchSpotify({
                     };
                     localStorage.setItem(
                       `userSongs-${roomNumber}`,
-                      JSON.stringify(userSongs)
+                      JSON.stringify(userSongs),
                     );
                     setHasAddedSong(true);
                     setAddedSongInfo(userSongs[username]);

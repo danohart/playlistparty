@@ -68,7 +68,7 @@ h1 {
     }
 
     &-title {
-        font-size: 1em;
+        font-size: 1.50em;
         font-weight: 600;
         line-height: 1em;
         text-align: center;
@@ -89,6 +89,15 @@ h1 {
         line-height: initial;
         color: rgba($accent, 0.8);
     }
+}
+
+.search-hint {
+    font-size: 2em;
+}
+
+.search-results .track-artist {
+    font-size: 1.25em;
+    font-weight: 600;
 }
 
 .reveal-name {
