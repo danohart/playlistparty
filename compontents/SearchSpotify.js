@@ -20,6 +20,8 @@ export default function SearchSpotify({
   username,
   roomNumber,
   onSearchPerformed,
+  onSongAdded,
+  onGoToPlaylist,
 }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchData, setSearchData] = useState({ items: [] });
@@ -101,6 +103,7 @@ export default function SearchSpotify({
           setHasAddedSong(true);
           setAddedSongInfo(userSongs[username]);
           setMessage(addSongsMessage("songs", res.status));
+          if (onSongAdded) onSongAdded();
         } else if (res.status === 429) {
           // Server-side rate limit: user already added a song
           events.songAddRejected("already_added_one", roomNumber);
@@ -133,9 +136,14 @@ export default function SearchSpotify({
             <strong>{addedSongInfo.trackName}</strong> by{" "}
             {addedSongInfo.artistName}
           </p>
-          <small className='text-muted'>
+          <small className='text-muted d-block mb-2'>
             You can only add one song per room to keep things fair and fun!
           </small>
+          {onGoToPlaylist && (
+            <Button size='sm' onClick={onGoToPlaylist}>
+              Go to the playlist →
+            </Button>
+          )}
         </Alert>
       )}
 
@@ -277,6 +285,7 @@ export default function SearchSpotify({
                     );
                     setHasAddedSong(true);
                     setAddedSongInfo(userSongs[username]);
+                    if (onSongAdded) onSongAdded();
                   }}
                 />
               )}

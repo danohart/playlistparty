@@ -13,6 +13,7 @@ import {
   Tab,
   Tabs,
   Offcanvas,
+  Alert,
 } from "react-bootstrap";
 import Meta from "@/compontents/Meta";
 import { siteTitle } from "@/lib/constants";
@@ -49,6 +50,27 @@ export default function Select({
   const hasExitedRef = useRef(false);
   const [isLeader, setIsLeader] = useState(false);
   const [initialAddedTrackIds, setInitialAddedTrackIds] = useState([]);
+  // Whether this player has submitted their song (drives where they land and
+  // whether a live reveal may pull them over to the Playlist tab).
+  const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [showSubmittedBanner, setShowSubmittedBanner] = useState(false);
+  const [playlistHasNews, setPlaylistHasNews] = useState(false);
+
+  // Already submitted on this device (e.g. after a refresh)? Open on Playlist.
+  useEffect(() => {
+    if (!user || !roomNumber) return;
+    try {
+      const userSongs = JSON.parse(
+        window.localStorage.getItem(`userSongs-${roomNumber}`) || "{}",
+      );
+      if (userSongs[user]) {
+        setHasSubmitted(true);
+        setActiveTab("playlist");
+      }
+    } catch (err) {
+      console.error("Error reading submitted songs:", err);
+    }
+  }, [user, roomNumber]);
 
   useEffect(() => {
     if (!user || !roomNumber) {
@@ -241,8 +263,27 @@ export default function Select({
 
   const handleTabChange = (tabName) => {
     if (tabName === "search") reachedSearchTabRef.current = true;
+    if (tabName === "playlist") setPlaylistHasNews(false);
     events.tabChanged(tabName, roomNumber);
     setActiveTab(tabName);
+  };
+
+  // Just added their song: take them to where the reveals happen, with a
+  // banner explaining why they moved.
+  const handleSongAdded = () => {
+    setHasSubmitted(true);
+    setShowSubmittedBanner(true);
+    handleTabChange("playlist");
+  };
+
+  // The host revealed a song. Pull players who are done over to see it, but
+  // never yank someone who's still searching — just flag the tab instead.
+  const handleReveal = () => {
+    if (hasSubmitted) {
+      handleTabChange("playlist");
+    } else if (activeTab !== "playlist") {
+      setPlaylistHasNews(true);
+    }
   };
 
   const buildExitPayload = (reason) => {
@@ -385,7 +426,32 @@ export default function Select({
           onSelect={handleTabChange}
           className='mb-4'
         >
-          <Tab eventKey='playlist' title='Playlist'>
+          <Tab
+            eventKey='playlist'
+            title={
+              <>
+                Playlist
+                {playlistHasNews && (
+                  <Badge bg='danger' pill className='ms-2'>
+                    New
+                  </Badge>
+                )}
+              </>
+            }
+          >
+            {showSubmittedBanner && (
+              <Alert
+                variant='success'
+                dismissible
+                onClose={() => setShowSubmittedBanner(false)}
+              >
+                <Alert.Heading>{"Your song's in! 🎉"}</Alert.Heading>
+                <p className='mb-0'>
+                  This is where the host reveals who added each song. Hang
+                  tight.
+                </p>
+              </Alert>
+            )}
             {playlistId && (
               <>
                 <PlaylistInfo playlistId={playlistId} />
@@ -395,6 +461,7 @@ export default function Select({
                   roomNumber={roomNumber}
                   isLeader={isLeader}
                   initialAddedTrackIds={initialAddedTrackIds}
+                  onReveal={handleReveal}
                 />
               </>
             )}
@@ -407,6 +474,8 @@ export default function Select({
               onSearchPerformed={() => {
                 performedSearchRef.current = true;
               }}
+              onSongAdded={handleSongAdded}
+              onGoToPlaylist={() => handleTabChange("playlist")}
             />
           </Tab>
         </Tabs>

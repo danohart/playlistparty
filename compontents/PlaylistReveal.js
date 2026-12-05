@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Row, Col, Button } from "react-bootstrap";
 import Card from "react-bootstrap/Card";
 import useSWR from "swr";
@@ -6,6 +6,7 @@ import fetcher from "@/lib/fetcher";
 import Pusher from "pusher-js";
 import CurrentlyPlaying from "./CurrentlyPlaying";
 import { events, getClientId } from "@/lib/analytics";
+import { MIN_TRACKS_TO_UNLOCK } from "@/lib/constants";
 
 export default function PlaylistReveal({
   playlistId,
@@ -13,7 +14,12 @@ export default function PlaylistReveal({
   roomNumber,
   isLeader,
   initialAddedTrackIds,
+  onReveal,
 }) {
+  // Read through a ref so the Pusher handler (bound once per room) always
+  // calls the latest callback.
+  const onRevealRef = useRef(onReveal);
+  onRevealRef.current = onReveal;
   const [tracks, setTracks] = useState([]);
   const [revealedTracks, setRevealedTracks] = useState(new Map());
   // Which tracks have a submitter — never who, just which. Populated from the
@@ -27,11 +33,14 @@ export default function PlaylistReveal({
   const [fetchError, setFetchError] = useState(null);
 
   const { data, error } = useSWR(
-    shouldFetch ? `/api/get-playlist?playlistId=${playlistId}` : null,
+    shouldFetch
+      ? `/api/get-playlist?playlistId=${playlistId}&roomNumber=${roomNumber}`
+      : null,
     async (url) => {
       try {
         const response = await fetcher(url);
-        if (!response?.tracks?.items) {
+        // Locked responses (too few songs in yet) carry no tracks by design.
+        if (!response?.locked && !response?.tracks?.items) {
           throw new Error("Invalid response format");
         }
         return response;
@@ -104,6 +113,7 @@ export default function PlaylistReveal({
           (prev) => new Map(prev).set(data.trackId, data.adder)
         );
         setRecentReveal({ trackId: data.trackId, adder: data.adder });
+        if (onRevealRef.current) onRevealRef.current();
         setTimeout(() => setRecentReveal(null), 2000);
       }
     });
@@ -126,7 +136,6 @@ export default function PlaylistReveal({
           title: item.track.name,
           artist: item.track.artists[0].name,
           album: item.track.album.images[1],
-          addedAt: item.added_at,
         }))
       );
     }
@@ -164,7 +173,28 @@ export default function PlaylistReveal({
     setTimeout(() => setShouldFetch(true), 100);
   };
 
+  const lockedMessage = (count) => (
+    <Row>
+      <Col xs={{ span: 10, offset: 1 }} className='text-center my-4'>
+        <div className='fw-bold'>
+          {Math.min(count, MIN_TRACKS_TO_UNLOCK)} of {MIN_TRACKS_TO_UNLOCK}{" "}
+          songs in
+        </div>
+        <div className='small'>
+          Tracks unlock once {MIN_TRACKS_TO_UNLOCK} songs are in, so nobody can
+          work out who added what.
+        </div>
+      </Col>
+    </Row>
+  );
+
   if (error) return <div>Failed to load playlist tracks</div>;
+
+  // Live count from "add" events. The server enforces the same rule, so this
+  // is just the friendly version of the gate.
+  if (addedTrackIds.size < MIN_TRACKS_TO_UNLOCK && !data?.tracks) {
+    return lockedMessage(Math.max(addedTrackIds.size, data?.submittedCount || 0));
+  }
 
   if (!shouldFetch) {
     return (
@@ -211,6 +241,9 @@ export default function PlaylistReveal({
   }
 
   if (!data) return <div>Loading...</div>;
+
+  // Client count raced ahead of the server — show the lock until it catches up.
+  if (data.locked) return lockedMessage(data.submittedCount);
 
   return (
     <div className='relative'>
