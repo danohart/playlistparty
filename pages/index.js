@@ -34,6 +34,7 @@ export default function Home({
   handlePlaylistChange,
   spotifyPlaylist,
   clearSession,
+  backOneStep,
   room,
   showInvitePrompt,
   continueToRoom,
@@ -97,6 +98,8 @@ export default function Home({
     setGameChoice(null);
     setCode("");
     setJoinError(null);
+    // Drop ?room= so the invite-link effect doesn't send us straight back
+    if (router.query.room) router.replace("/", undefined, { shallow: true });
   };
 
   // --- Create / join flow -------------------------------------------------
@@ -104,10 +107,11 @@ export default function Home({
     if (!spotifyPlaylist) {
       return (
         <>
-          <Meta description='Start a Playlist Party — name your party and build a playlist in secret with the room.' />
+          <Meta description="Start a Playlist Party — name your party and build a playlist in secret with the room." />
           <FlowLayout
+            onHome={backToHome}
             step={1}
-            onBack={() => setGameChoice(null)}
+            onBack={backToHome}
             heading={
               <>
                 Name your
@@ -118,7 +122,7 @@ export default function Home({
           >
             <CreatePlaylist
               playlistSelect={handlePlaylistChange}
-              onBack={() => setGameChoice(null)}
+              onBack={backToHome}
             />
           </FlowLayout>
         </>
@@ -128,9 +132,11 @@ export default function Home({
     if (showInvitePrompt) {
       return (
         <>
-          <Meta />
+          <Meta title={room ? `Room ${room}` : undefined} />
           <FlowLayout
+            onHome={backToHome}
             step={3}
+            onBack={backOneStep}
             heading={
               <>
                 Share the
@@ -147,9 +153,11 @@ export default function Home({
 
     return (
       <>
-        <Meta />
+        <Meta title={room ? `Room ${room}` : undefined} />
         <FlowLayout
+          onHome={backToHome}
           step={2}
+          onBack={backOneStep}
           heading={
             <>
               Pick a
@@ -158,7 +166,7 @@ export default function Home({
             </>
           }
         >
-          <p className='flow-intro'>
+          <p className="flow-intro">
             Playlist created. This name is just what shows up next to your
             messages in the room.
           </p>
@@ -175,8 +183,12 @@ export default function Home({
   if (isClient && gameChoice === "join") {
     return (
       <>
-        <Meta description='Join a Playlist Party with the code your host read out.' />
+        <Meta
+          title={room ? `Join Room ${room}` : "Join a Party"}
+          description="Join a Playlist Party with the code your host read out."
+        />
         <FlowLayout
+          onHome={backToHome}
           onBack={backToHome}
           heading={
             <>
@@ -186,7 +198,7 @@ export default function Home({
             </>
           }
         >
-          <p className='flow-intro'>
+          <p className="flow-intro">
             Punch in the code your host read out, then pick the name the room
             sees.
           </p>
@@ -204,53 +216,53 @@ export default function Home({
   // --- Homepage (design 2a) --------------------------------------------------
   return (
     <>
-      <Meta description='PlaylistParty is a social music challenge where you can test your knowledge and share your favorite tunes with friends.' />
-      <div className='pp-home'>
-        <section className='pp-hero'>
-          <div className='pp-wrap'>
-            <p className='pp-eyebrow'>
+      <Meta description="PlaylistParty is a social music challenge where you can test your knowledge and share your favorite tunes with friends." />
+      <div className="pp-home">
+        <section className="pp-hero">
+          <div className="pp-wrap">
+            <p className="pp-eyebrow">
               <img
-                src='/favicon-512x512.png'
-                alt=''
+                src="/favicon-512x512.png"
+                alt=""
                 width={20}
                 height={20}
-                className='pp-eyebrow-logo'
+                className="pp-eyebrow-logo"
               />
               Playlist Party
             </p>
-            <h1 className='pp-title'>
+            <h1 className="pp-title">
               Whose
               <br />
               song
               <br />
               is this?
             </h1>
-            <p className='pp-subhead'>
+            <p className="pp-subhead">
               A playlist built in secret by everyone in the room. Press play and
               start accusing.
             </p>
           </div>
         </section>
 
-        <section className='pp-section pp-actions'>
-          <div className='pp-wrap'>
+        <section className="pp-section pp-actions">
+          <div className="pp-wrap">
             <Button
-              variant='primary'
-              size='lg'
-              className='w-100'
+              variant="primary"
+              size="lg"
+              className="w-100"
               disabled={!isClient}
               onClick={startParty}
             >
               Start a party
             </Button>
 
-            <div className='pp-divider'>
+            <div className="pp-divider">
               <span>Or join one</span>
               <hr />
             </div>
 
             <div>
-              <div className='pp-code-row'>
+              <div className="pp-code-row">
                 <CodeInput
                   value={code}
                   onChange={(v) => {
@@ -263,7 +275,7 @@ export default function Home({
                   disabled={!isClient || isJoining}
                 />
                 <Button
-                  variant='outline-light'
+                  variant="outline-light"
                   onClick={handleJoinSubmit}
                   disabled={
                     !isClient || isJoining || code.length !== ROOM_CODE_LENGTH
@@ -273,7 +285,7 @@ export default function Home({
                 </Button>
               </div>
               {joinError && (
-                <p className='pp-code-error' role='alert'>
+                <p className="pp-code-error" role="alert">
                   {joinError}
                 </p>
               )}
@@ -281,8 +293,8 @@ export default function Home({
           </div>
         </section>
 
-        <section className='pp-section pp-section--tight pp-how'>
-          <div className='pp-wrap'>
+        <section className="pp-section pp-section--tight pp-how">
+          <div className="pp-wrap">
             {HOW_IT_PLAYS.map((card, i) => (
               <div
                 key={card.title}
@@ -290,10 +302,10 @@ export default function Home({
                   card.accent ? " pp-how-card--accent" : ""
                 }`}
               >
-                <span className='pp-how-num'>{i + 1}</span>
+                <span className="pp-how-num">{i + 1}</span>
                 <div>
-                  <p className='pp-how-title'>{card.title}</p>
-                  <p className='pp-how-body'>{card.body}</p>
+                  <p className="pp-how-title">{card.title}</p>
+                  <p className="pp-how-body">{card.body}</p>
                 </div>
               </div>
             ))}

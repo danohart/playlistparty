@@ -356,7 +356,7 @@ export default function Select({
         ))}
       </ToastContainer>
 
-      <Meta title={`Welcome ${user}!`} />
+      <Meta title={`Room ${roomNumber}`} />
 
       <Row className='mb-1 pt-1'>
         <Col

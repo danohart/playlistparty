@@ -168,9 +168,6 @@ export default function SearchSpotify({
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder='e.g. mr brightside killers'
                   />
-                  <p className='search-hint'>
-                    Tip: type the song and the artist together.
-                  </p>
                   <Button
                     className='w-50 mt-2'
                     type='submit'

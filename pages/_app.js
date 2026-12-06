@@ -83,6 +83,19 @@ export default function App({ Component, pageProps: { ...pageProps } }) {
     setPlaylistId(actualId);
   };
 
+  // Step back one screen inside the create flow (3 -> 2 -> 1) without
+  // wiping everything.
+  const backOneStep = () => {
+    if (showInvitePrompt) {
+      setShowInvitePrompt(false);
+      setRoomNumber(null);
+      window.localStorage.removeItem("roomNumber");
+    } else {
+      setPlaylistId(null);
+      window.localStorage.removeItem("playlistId");
+    }
+  };
+
   const clearSession = () => {
     const keysToRemove = ["roomNumber", "chatName", "playlistId"];
 
@@ -112,6 +125,7 @@ export default function App({ Component, pageProps: { ...pageProps } }) {
         handlePlaylistChange={handlePlaylistChange}
         handleLogin={handleLogin}
         clearSession={clearSession}
+        backOneStep={backOneStep}
         showInvitePrompt={showInvitePrompt}
         continueToRoom={continueToRoom}
         {...pageProps}

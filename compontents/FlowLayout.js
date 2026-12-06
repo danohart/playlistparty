@@ -8,11 +8,14 @@ import { ChevronLeft } from "react-bootstrap-icons";
 // Props:
 //   heading    - node, the poster headline (may contain <br/>)
 //   onBack     - fn | undefined, shows the Back button when provided
+//   onHome     - fn | undefined, makes the brand mark a link back to the
+//                homepage that starts over
 //   step       - number | undefined, current step (1-based); shows the bars
 //   totalSteps - number, default 3
 export default function FlowLayout({
   heading,
   onBack,
+  onHome,
   step,
   totalSteps = 3,
   children,
@@ -21,35 +24,50 @@ export default function FlowLayout({
     <div className="flow-screen">
       <header className="flow-header">
         <div className="pp-wrap">
-          {(onBack || step) && (
+          {(onBack || onHome || step) && (
             <div className="flow-header-top">
-              {onBack ? (
-                <Button
-                  variant="outline-dark"
-                  size="sm"
-                  className="flow-back"
-                  onClick={onBack}
-                >
-                  <ChevronLeft size={16} aria-hidden="true" />
-                  Back
-                </Button>
-              ) : (
-                <span />
-              )}
-              {step && (
-                <div
-                  className="flow-steps"
-                  role="progressbar"
-                  aria-valuemin={1}
-                  aria-valuenow={step}
-                  aria-valuemax={totalSteps}
-                  aria-label={`Step ${step} of ${totalSteps}`}
-                >
-                  {Array.from({ length: totalSteps }, (_, i) => (
-                    <span key={i} className={i < step ? "is-on" : undefined} />
-                  ))}
-                </div>
-              )}
+              <div className="flow-header-left">
+                {onBack && (
+                  <Button
+                    variant="outline-dark"
+                    size="sm"
+                    className="flow-back"
+                    onClick={onBack}
+                  >
+                    <ChevronLeft size={16} aria-hidden="true" />
+                    Back
+                  </Button>
+                )}
+              </div>
+              <a
+                href="/"
+                className="flow-brand"
+                onClick={(e) => {
+                  if (onHome) {
+                    e.preventDefault();
+                    onHome();
+                  }
+                }}
+              >
+                <img src="/favicon-512x512.png" alt="" width={20} height={20} />
+                Playlist Party
+              </a>
+              <div className="flow-header-right">
+                {step && (
+                  <div
+                    className="flow-steps"
+                    role="progressbar"
+                    aria-valuemin={1}
+                    aria-valuenow={step}
+                    aria-valuemax={totalSteps}
+                    aria-label={`Step ${step} of ${totalSteps}`}
+                  >
+                    {Array.from({ length: totalSteps }, (_, i) => (
+                      <span key={i} className={i < step ? "is-on" : undefined} />
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
           <h2 className="flow-heading">{heading}</h2>
