@@ -1,9 +1,8 @@
-import { Soundwave } from "react-bootstrap-icons";
-
 export default function PartyBrand() {
   return (
     <span className="party-brand">
-      <Soundwave size={28} aria-hidden="true" /> Playlist Party
+      <img src="/favicon-512x512.png" width={28} height={28} alt="" />
+      Playlist Party
     </span>
   );
 }

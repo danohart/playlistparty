@@ -10,7 +10,6 @@ import {
   Tab,
   Tabs,
   Offcanvas,
-  Alert,
 } from "react-bootstrap";
 import Meta from "@/compontents/Meta";
 import PartyBrand from "@/compontents/PartyBrand";
@@ -19,6 +18,7 @@ import {
   BoxArrowRight,
   MusicNoteList,
   PlusCircle,
+  CheckCircleFill,
 } from "react-bootstrap-icons";
 import SearchSpotify from "@/compontents/SearchSpotify";
 import PlaylistInfo from "@/compontents/PlaylistInfo";
@@ -56,7 +56,7 @@ export default function Select({
   // Whether this player has submitted their song (drives where they land and
   // whether a live reveal may pull them over to the Playlist tab).
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [showSubmittedBanner, setShowSubmittedBanner] = useState(false);
+  const roomBody = useRef(null);
   const [playlistHasNews, setPlaylistHasNews] = useState(false);
 
   // Already submitted on this device (e.g. after a refresh)? Open on Playlist.
@@ -66,7 +66,7 @@ export default function Select({
       const userSongs = JSON.parse(
         window.localStorage.getItem(`userSongs-${roomNumber}`) || "{}",
       );
-      if (userSongs[user]) {
+      if (Object.hasOwn(userSongs, user)) {
         setHasSubmitted(true);
         setActiveTab("playlist");
       }
@@ -269,13 +269,30 @@ export default function Select({
     setActiveTab(tabName);
   };
 
-  // Just added their song: take them to where the reveals happen, with a
-  // banner explaining why they moved.
   const handleSongAdded = () => {
     setHasSubmitted(true);
-    setShowSubmittedBanner(true);
-    handleTabChange("playlist");
+    setActiveTab("playlist");
+    setPlaylistHasNews(false);
+    // A long results list can leave the confirmation above the viewport.
+    roomBody.current?.scrollIntoView({ block: "start" });
+
+    // Only persist a flag. Older entries with track details still count on reload.
+    const key = `userSongs-${roomNumber}`;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "{}");
+      localStorage.setItem(key, JSON.stringify({ ...saved, [user]: true }));
+    } catch (error) {
+      console.warn("Could not save submission status", error);
+    }
+    events.tabChanged("playlist", roomNumber);
   };
+
+  const confirmation = (
+    <div className="submission-note" role="status">
+      <CheckCircleFill aria-hidden="true" size={20} />
+      You’ve already submitted a song for this party.
+    </div>
+  );
 
   // The host revealed a song. Pull players who are done over to see it, but
   // never yank someone who's still searching — just flag the tab instead.
@@ -386,7 +403,7 @@ export default function Select({
         </div>
       </header>
 
-      <div className="room-body">
+      <div className="room-body" ref={roomBody}>
         <div className="pp-wrap">
           <Tabs
             activeKey={activeTab}
@@ -406,19 +423,7 @@ export default function Select({
                 </>
               }
             >
-              {showSubmittedBanner && (
-                <Alert
-                  variant="success"
-                  dismissible
-                  onClose={() => setShowSubmittedBanner(false)}
-                >
-                  <Alert.Heading>{"Your song's in! 🎉"}</Alert.Heading>
-                  <p className="mb-0">
-                    This is where the host reveals who added each song. Hang
-                    tight.
-                  </p>
-                </Alert>
-              )}
+              {hasSubmitted && confirmation}
               {playlistId && (
                 <>
                   <PlaylistInfo playlistId={playlistId} />
@@ -441,16 +446,27 @@ export default function Select({
                 </>
               }
             >
-              <SearchSpotify
-                playlistId={playlistId}
-                username={user}
-                roomNumber={roomNumber}
-                onSearchPerformed={() => {
-                  performedSearchRef.current = true;
-                }}
-                onSongAdded={handleSongAdded}
-                onGoToPlaylist={() => handleTabChange("playlist")}
-              />
+              {hasSubmitted ? (
+                <>
+                  {confirmation}
+                  <Button
+                    className="w-100"
+                    onClick={() => handleTabChange("playlist")}
+                  >
+                    Back to playlist
+                  </Button>
+                </>
+              ) : (
+                <SearchSpotify
+                  playlistId={playlistId}
+                  username={user}
+                  roomNumber={roomNumber}
+                  onSearchPerformed={() => {
+                    performedSearchRef.current = true;
+                  }}
+                  onSongAdded={handleSongAdded}
+                />
+              )}
             </Tab>
           </Tabs>
         </div>

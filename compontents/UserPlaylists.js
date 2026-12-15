@@ -8,21 +8,14 @@ import {
   Accordion,
   Badge,
 } from "react-bootstrap";
-import { events } from "@/lib/analytics";
 
-export default function UserPlaylists({
-  playlistId,
-  username,
-  roomNumber,
-  onSongAdded,
-}) {
+export default function UserPlaylists({ onAdd, addingTrack, disabled }) {
   const [playlists, setPlaylists] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [expandedPlaylist, setExpandedPlaylist] = useState(null);
   const [playlistTracks, setPlaylistTracks] = useState({});
-  const [addingTrack, setAddingTrack] = useState(null);
   const [filterSpotifyOnly, setFilterSpotifyOnly] = useState(false);
   const [nextUrl, setNextUrl] = useState(null);
   const [total, setTotal] = useState(0);
@@ -158,56 +151,6 @@ export default function UserPlaylists({
     }
   };
 
-  const addToRoomPlaylist = async (track) => {
-    setAddingTrack(track.id);
-
-    try {
-      const response = await fetch("/api/add-to-playlist", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          uris: [`spotify:track:${track.id}`],
-          trackId: track.id,
-          playlistId,
-          username,
-          roomNumber,
-        }),
-      });
-
-      if (response.status === 429) {
-        // Server-side rate limit: user already added a song
-        events.songAddRejected("already_added_one", roomNumber);
-        const data = await response.json();
-        alert(data.error || "You have already added a song to this room");
-        // Notify parent to update state
-        if (onSongAdded) {
-          onSongAdded(track.id, track.name, track.artists[0]?.name);
-        }
-        setAddingTrack(null);
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error("Failed to add song");
-      }
-
-      events.songAdded("user_playlist", roomNumber);
-      // Notify parent component that song was added
-      if (onSongAdded) {
-        onSongAdded(track.id, track.name, track.artists[0]?.name);
-      }
-
-      // Show success feedback briefly
-      setTimeout(() => setAddingTrack(null), 1000);
-    } catch (err) {
-      console.error("Error adding track:", err);
-      setAddingTrack(null);
-      alert("Failed to add song. Please try again.");
-    }
-  };
-
   if (loading) {
     return (
       <div className='text-center py-4'>
@@ -332,8 +275,8 @@ export default function UserPlaylists({
                                 <Button
                                   size='sm'
                                   variant='primary'
-                                  onClick={() => addToRoomPlaylist(item.track)}
-                                  disabled={addingTrack === item.track.id}
+                                  onClick={() => onAdd(item.track.id)}
+                                  disabled={disabled}
                                 >
                                   {addingTrack === item.track.id ? (
                                     <>

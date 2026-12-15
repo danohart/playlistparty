@@ -75,10 +75,6 @@ $pad: clamp(16px, 5.6vw, 32px);
   letter-spacing: -0.055em;
   font-size: 19px;
   white-space: nowrap;
-  svg {
-    stroke: currentColor;
-    stroke-width: 0.6;
-  }
 }
 
 .party-size {
@@ -691,4 +687,18 @@ $pad: clamp(16px, 5.6vw, 32px);
     margin-bottom: 8px;
     font-size: 22px;
   }
+}
+
+.submission-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: rgba($lime, 0.1);
+  color: $lime;
+  font-weight: 700;
+
+  svg { flex-shrink: 0; }
 }
