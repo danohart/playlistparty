@@ -3,13 +3,13 @@ import React, { useState, useEffect } from "react";
 import {
   FormControl,
   Button,
-  Row,
-  Col,
   Spinner,
   Tabs,
   Tab,
   Alert,
 } from "react-bootstrap";
+import SongRow from "./SongRow";
+import { Search } from "react-bootstrap-icons";
 import addSongsMessage from "./ResponseMessages";
 import UserSpotifyAuth from "./UserSpotifyAuth";
 import UserPlaylists from "./UserPlaylists";
@@ -48,15 +48,29 @@ export default function SearchSpotify({
     }
   }, [username, roomNumber]);
 
-  async function handleSubmit() {
-    await fetch(
-      `/api/search?searchTerm=${encodeURIComponent(searchTerm)}`,
-    ).then(async (res) => {
+  const [searching, setSearching] = useState(false);
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (!searchTerm.trim() || searching) return;
+    setSearching(true);
+    setMessage(null);
+    setSearchData({ items: [] });
+    try {
+      const res = await fetch(
+        `/api/search?searchTerm=${encodeURIComponent(searchTerm.trim())}`,
+      );
       const data = await res.json();
-      events.songSearchPerformed(searchTerm, data.items?.length || 0);
+      if (!res.ok || !Array.isArray(data?.items)) throw new Error();
+      events.songSearchPerformed(searchTerm, data.items.length);
       if (onSearchPerformed) onSearchPerformed();
       setSearchData(data);
-    });
+      if (!data.items.length)
+        setMessage("No matches. Try adding the artist’s name.");
+    } catch {
+      setMessage("Couldn’t search Spotify. Please try again.");
+    } finally {
+      setSearching(false);
+    }
   }
 
   function addToPlaylist(song, songName, artistName) {
@@ -129,137 +143,98 @@ export default function SearchSpotify({
 
   return (
     <>
+      {hasAddedSong && !addedSongInfo && <p>You’ve already added your song.</p>}
       {hasAddedSong && addedSongInfo && (
-        <Alert variant='info' className='mb-3'>
+        <Alert variant="info" className="mb-3">
           <Alert.Heading>You've added your song!</Alert.Heading>
-          <p className='mb-2'>
+          <p className="mb-2">
             <strong>{addedSongInfo.trackName}</strong> by{" "}
             {addedSongInfo.artistName}
           </p>
-          <small className='text-muted d-block mb-2'>
+          <small className="text-muted d-block mb-2">
             You can only add one song per room to keep things fair and fun!
           </small>
           {onGoToPlaylist && (
-            <Button size='sm' onClick={onGoToPlaylist}>
+            <Button size="sm" onClick={onGoToPlaylist}>
               Go to the playlist →
             </Button>
           )}
         </Alert>
       )}
 
-      <Tabs
-        activeKey={activeTab}
-        onSelect={(k) => setActiveTab(k)}
-        className='mb-3'
-      >
-        <Tab eventKey='search' title='Search Songs' disabled={hasAddedSong}>
-          {hasAddedSong ? (
-            <Alert variant='warning' className='text-center'>
-              You've already added a song to this playlist.
-            </Alert>
-          ) : (
-            <>
-              <Row>
-                <Col>
-                  <h2>Find a song</h2>
-                  <FormControl
-                    type='text'
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder='e.g. mr brightside killers'
-                  />
+      {!hasAddedSong && (
+        <>
+          <h2>Pick your song</h2>
+          <p>One song each. Keep yours a secret.</p>
+          <Tabs
+            activeKey={activeTab}
+            onSelect={(k) => setActiveTab(k)}
+            className="mb-3"
+          >
+            <Tab eventKey="search" title="Search" disabled={hasAddedSong}>
+              <form className="song-search" onSubmit={handleSubmit}>
+                <FormControl
+                  type="search"
+                  enterKeyHint="search"
+                  aria-label="Song or artist"
+                  value={searchTerm}
+                  disabled={searching}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setMessage(null);
+                    setSearchData({ items: [] });
+                  }}
+                  placeholder="Song title or artist"
+                />
+                <Button
+                  type="submit"
+                  aria-label="Search Spotify"
+                  disabled={searching || !searchTerm.trim()}
+                >
+                  {searching ? (
+                    <Spinner size="sm" />
+                  ) : (
+                    <Search aria-hidden="true" />
+                  )}
+                </Button>
+              </form>
+              <div role="status">{message}</div>
+              {searchData.items.map((result) => (
+                <SongRow
+                  key={result.id}
+                  title={result.name}
+                  artist={result.artists[0].name}
+                  cover={
+                    (result.album.images[1] || result.album.images[0])?.url
+                  }
+                >
                   <Button
-                    className='w-50 mt-2'
-                    type='submit'
-                    disabled={!searchTerm}
-                    onClick={handleSubmit}
+                    aria-label={`Add ${result.name}`}
+                    onClick={() =>
+                      addToPlaylist(
+                        result.id,
+                        result.name,
+                        result.artists[0].name,
+                      )
+                    }
+                    disabled={loading || !playlistId}
                   >
-                    Search
+                    Add
                   </Button>
-                </Col>
-              </Row>
-              {searchTerm ? (
-                <Row>
-                  <Col className='search-results'>
-                    {searchData.items.map((result) => (
-                      <Row key={result.id}>
-                        <Col xs={12} sm={12} md={12} lg={12}>
-                          <Row className='track'>
-                            <Col
-                              xs={4}
-                              sm={4}
-                              md={4}
-                              lg={4}
-                              className='track-image'
-                            >
-                              <img
-                                src={result.album.images[1].url}
-                                alt={result.name}
-                              />
-                            </Col>
-                            <Col xs={8} sm={8} md={8} lg={8}>
-                              <div className='track-title text-start'>
-                                {result.name}
-                              </div>
-                              <div className='track-artist text-start'>
-                                {result.artists[0].name}
-                              </div>
-                              <Button
-                                className='mt-2'
-                                onClick={() =>
-                                  addToPlaylist(
-                                    result.id,
-                                    result.name,
-                                    result.artists[0].name,
-                                  )
-                                }
-                                disabled={loading}
-                              >
-                                {!loading ? (
-                                  "Add to playlist"
-                                ) : (
-                                  <Spinner animation='border' role='status'>
-                                    <span className='visually-hidden'>
-                                      Loading...
-                                    </span>
-                                  </Spinner>
-                                )}
-                              </Button>
-                            </Col>
-                          </Row>
-                        </Col>
-                      </Row>
-                    ))}
-                    <Row>
-                      <Col className='search-hint m-3'>
-                        Not seeing your song? Add the artist name and search
-                        again.
-                      </Col>
-                    </Row>
-                  </Col>
-                </Row>
-              ) : (
-                <Row>
-                  <Col>
-                    <p>{message}</p>
-                  </Col>
-                </Row>
+                </SongRow>
+              ))}
+              {!!searchData.items.length && (
+                <p className="search-help">
+                  Can’t find it? Try adding the artist’s name.
+                </p>
               )}
-            </>
-          )}
-        </Tab>
+            </Tab>
 
-        <Tab
-          eventKey='myplaylists'
-          title='My Playlists'
-          disabled={hasAddedSong}
-        >
-          {hasAddedSong ? (
-            <Alert variant='warning' className='text-center'>
-              You've already added a song to this playlist.
-            </Alert>
-          ) : (
-            <>
+            <Tab
+              eventKey="myplaylists"
+              title="My playlists"
+              disabled={hasAddedSong}
+            >
               <UserSpotifyAuth onAuthChange={setIsUserAuthenticated} />
               {isUserAuthenticated && (
                 <UserPlaylists
@@ -286,10 +261,10 @@ export default function SearchSpotify({
                   }}
                 />
               )}
-            </>
-          )}
-        </Tab>
-      </Tabs>
+            </Tab>
+          </Tabs>
+        </>
+      )}
     </>
   );
 }

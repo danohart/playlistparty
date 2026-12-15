@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { Button } from "react-bootstrap";
+import PartyBrand, { Record } from "@/compontents/PartyBrand";
+import { ArrowRight, PeopleFill } from "react-bootstrap-icons";
 import Meta from "@/compontents/Meta";
 import FlowLayout from "@/compontents/FlowLayout";
 import CodeInput from "@/compontents/CodeInput";
@@ -13,17 +15,11 @@ import { events } from "@/lib/analytics";
 const ROOM_CODE_LENGTH = 5;
 
 const HOW_IT_PLAYS = [
+  { title: "Pick a song", body: "Everyone adds one secret track." },
+  { title: "Press play", body: "Play the playlist on one speaker." },
   {
-    title: "Add in secret",
-    body: "Submit your tracks. Nobody sees who added what.",
-  },
-  {
-    title: "Play it out loud",
-    body: "One speaker, one room, one shuffled playlist.",
-  },
-  {
-    title: "Guess out loud",
-    body: "Take turns. Get it right, take a point. Get it wrong, learn something.",
+    title: "Make a guess",
+    body: "Guess who picked each song before the host reveals it.",
   },
 ];
 
@@ -120,10 +116,7 @@ export default function Home({
               </>
             }
           >
-            <CreatePlaylist
-              playlistSelect={handlePlaylistChange}
-              onBack={backToHome}
-            />
+            <CreatePlaylist playlistSelect={handlePlaylistChange} />
           </FlowLayout>
         </>
       );
@@ -199,8 +192,7 @@ export default function Home({
           }
         >
           <p className="flow-intro">
-            Punch in the code your host read out, then pick the name the room
-            sees.
+            Check your room code and choose a name your friends will recognize.
           </p>
           <JoinRoom handleRoomChange={handleRoomChange} roomNumber={room} />
           <SetUsername
@@ -220,26 +212,24 @@ export default function Home({
       <div className="pp-home">
         <section className="pp-hero">
           <div className="pp-wrap">
-            <p className="pp-eyebrow">
-              <img
-                src="/favicon-512x512.png"
-                alt=""
-                width={20}
-                height={20}
-                className="pp-eyebrow-logo"
-              />
-              Playlist Party
-            </p>
-            <h1 className="pp-title">
-              Whose
-              <br />
-              song
-              <br />
-              is this?
-            </h1>
+            <div className="party-bar">
+              <PartyBrand />
+              <span className="party-size">
+                <PeopleFill aria-hidden="true" /> 4+ players
+              </span>
+            </div>
+            <div className="poster-art">
+              <h1 className="pp-title">
+                Whose
+                <br />
+                song
+                <br />
+                is this?
+              </h1>
+              <Record />
+            </div>
             <p className="pp-subhead">
-              A playlist built in secret by everyone in the room. Press play and
-              start accusing.
+              One playlist. Secret picks. Guess who added each song.
             </p>
           </div>
         </section>
@@ -253,11 +243,11 @@ export default function Home({
               disabled={!isClient}
               onClick={startParty}
             >
-              Start a party
+              Start a party <ArrowRight aria-hidden="true" />
             </Button>
 
             <div className="pp-divider">
-              <span>Or join one</span>
+              <span>Or enter a room code</span>
               <hr />
             </div>
 
@@ -295,13 +285,9 @@ export default function Home({
 
         <section className="pp-section pp-section--tight pp-how">
           <div className="pp-wrap">
+            <h2>How to play</h2>
             {HOW_IT_PLAYS.map((card, i) => (
-              <div
-                key={card.title}
-                className={`pp-how-card${
-                  card.accent ? " pp-how-card--accent" : ""
-                }`}
-              >
+              <div key={card.title} className="pp-how-card">
                 <span className="pp-how-num">{i + 1}</span>
                 <div>
                   <p className="pp-how-title">{card.title}</p>

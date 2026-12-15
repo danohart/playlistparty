@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@next/third-parties": "^14.2.35",
     "@upstash/redis": "^1.38.3",
     "bootstrap": "^5.3.8",

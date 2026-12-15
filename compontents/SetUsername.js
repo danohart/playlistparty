@@ -69,6 +69,7 @@ export default function SetUsername({
         type="text"
         onChange={(e) => setUsername(e.target.value)}
         value={username}
+        aria-label="Your name"
         placeholder="Your name"
         maxLength={10}
         required

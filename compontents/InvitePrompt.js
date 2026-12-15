@@ -34,8 +34,8 @@ export default function InvitePrompt({ roomNumber, onContinue }) {
   return (
     <>
       <p className="flow-intro">
-        Your room is live. Read this code out to the room, or send the link —
-        everyone adds songs in secret.
+        Copy the link or read the code aloud. Tap Continue to room before your
+        friends try to join.
       </p>
 
       <div className="flow-code-display" aria-label={`Room code ${roomNumber}`}>
@@ -43,7 +43,12 @@ export default function InvitePrompt({ roomNumber, onContinue }) {
       </div>
 
       <InputGroup>
-        <FormControl value={roomUrl} readOnly aria-label="Room link" />
+        <FormControl
+          aria-label="Invite link"
+          value={roomUrl}
+          readOnly
+          aria-label="Room link"
+        />
         <Button variant="outline-light" onClick={handleCopyLink}>
           {copied ? "Copied" : "Copy link"}
         </Button>

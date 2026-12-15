@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import "@fontsource/barlow-condensed/latin-900.css";
+import "@fontsource-variable/dm-sans/wght.css";
 import "@/styles/style.scss";
 import Layout from "@/compontents/Layout";
 import { useRouter } from "next/router";
