@@ -1,148 +1,248 @@
-// ===========================================================================
-// Design handoff 2a — homepage + create/join flow shell.
-//
-// What we take from the handoff: layout composition, colour regions, copy,
-// content hierarchy, the poster-weight headlines and the "how it plays" cards.
-// What we keep from the current app: the system font stack, rounded corners
-// ($border-radius), the existing button styling, and Bootstrap component
-// sizing (btn-lg / form-control-lg) instead of fixed pixel heights.
-// ===========================================================================
+$ink: #092d26;
+$forest: #092f28;
+$orange: #ff833e;
+$lime: #c4fb72;
+$paper: #fff7e4;
+$pad: clamp(16px, 5.6vw, 32px);
 
-$flow-max: 560px; // content column cap above 640px
-$gutter: 24px;
+%poster {
+  font:
+    900 1rem/0.86 "Barlow Condensed",
+    sans-serif;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  text-align: left;
+  margin: 0;
+}
 
-// --- Full-bleed page wrapper (replaces the <Container><main> card) ----------
+.full-bleed,
+.chat-sidebar {
+  font-family: "DM Sans Variable", sans-serif;
+  color: $paper;
+  background: $forest;
+  .btn {
+    min-height: 44px;
+    border-radius: 14px;
+    font-weight: 750;
+  }
+  .btn-lg,
+  .form-control-lg {
+    min-height: 54px;
+    font-size: 18px;
+  }
+  .btn-primary {
+    background: $lime;
+    border-color: $lime;
+    color: $ink;
+    &:hover {
+      background: lighten($lime, 7%);
+    }
+  }
+  .form-control {
+    border-radius: 12px;
+  }
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
 .full-bleed {
-  width: 100%;
   min-height: 100vh;
-  background: $surface;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
-// Every region is a nested flex/grid; a hard stop keeps a long child (the code
-// row) from ever pushing the page sideways on a narrow screen.
-.pp-home,
-.flow-screen {
-  overflow-x: hidden;
-}
-
-// --- Shared pieces ---------------------------------------------------------
 .pp-wrap {
-  width: 100%;
-  max-width: min(100%, #{$flow-max});
-  min-width: 0;
+  max-width: 520px;
   margin-inline: auto;
+  container-type: inline-size;
 }
 
-.pp-eyebrow {
+.party-bar,
+.poster-art,
+.flow-header-top,
+.party-brand,
+.party-size {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 11px;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.party-brand {
+  font-weight: 950;
+  letter-spacing: -0.055em;
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.party-size {
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 2.2px;
-  text-transform: uppercase;
 }
 
-.pp-eyebrow-logo {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+.pp-hero,
+.flow-header,
+.room-header {
+  background: $orange;
+  color: $ink;
+  padding: calc(env(safe-area-inset-top) + 18px) $pad 26px;
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 7px;
+    background: radial-gradient(
+        circle at 50% 100%,
+        $forest 5px,
+        transparent 5.5px
+      )
+      0 0/16px 7px;
+  }
 }
 
-// Poster headline — Archivo Black in the mock; here it's the system stack at
-// heavy weight, which still reads as a bold display type.
-%poster {
+.poster-art {
+  margin: 18px 0;
+}
+.party-record {
+  width: 46%;
+  flex: none;
+}
+.pp-title,
+.flow-heading {
+  @extend %poster;
+  color: $ink;
+  font-size: 18.8cqw;
+  white-space: nowrap;
+}
+.pp-subhead {
   margin: 0;
-  font-weight: 800;
-  text-transform: uppercase;
-  line-height: .92;
-  letter-spacing: -0.02em;
-}
-
-// --- Homepage ------------------------------------------------------------------
-.pp-home {
-  display: flex;
-  flex-direction: column;
-}
-
-.pp-hero {
-  background: $accent;
-  color: $text-dark;
-  padding: calc(env(safe-area-inset-top, 0px) + 46px) $gutter 26px;
-
-  .pp-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  .pp-title {
-    @extend %poster;
-    text-align: left;
-    color: $text-dark;
-    font-size: clamp(2.75rem, 12vw, 3.25rem); // 44 -> 52
-  }
-
-  .pp-subhead {
-    margin: 0;
-    font-size: 16px;
-    line-height: 1.45;
-    max-width: 20em;
-  }
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  max-width: 31ch;
 }
 
 .pp-section {
-  padding: 24px $gutter;
-  min-width: 0;
-
-  &.pp-section--tight {
-    padding-top: 4px;
-    padding-bottom: 34px;
+  padding: 24px $pad;
+}
+.pp-actions .btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  svg {
+    stroke: currentColor;
+    stroke-width: 0.5;
   }
 }
-
-.pp-actions .pp-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
 .pp-divider {
   display: flex;
   align-items: center;
   gap: 12px;
-
-  span {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: $text-faint;
-  }
-
+  margin: 22px 0 12px;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   hr {
     flex: 1;
     margin: 0;
-    border: 0;
-    border-top: 1px solid $border-subtle;
-    opacity: 1;
   }
 }
+.pp-code-row .btn {
+  width: 22%;
+  padding: 0;
+  &:disabled {
+    opacity: 0.72;
+  }
+}
+.pp-how {
+  padding-top: 10px;
+  h2 {
+    @extend %poster;
+    font-size: 32px;
+    margin-bottom: 20px;
+  }
+}
+.pp-how-card {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin: 16px 0;
+  p {
+    margin: 0;
+  }
+}
+.pp-how-num {
+  background: $orange;
+  color: $ink;
+  font-weight: 900;
+  font-size: 16px;
+  text-align: center;
+  line-height: 32px;
+  flex: 0 0 32px;
+  border-radius: 50%;
+}
+.pp-how-card:nth-child(3) .pp-how-num {
+  background: $lime;
+}
+.pp-how-card:nth-child(4) .pp-how-num {
+  background: $paper;
+}
+.pp-how-title {
+  font-weight: 750;
+}
+.pp-how-body {
+  color: rgba($paper, 0.75);
+  font-size: 15px;
+}
 
+.flow-header {
+  padding-top: calc(env(safe-area-inset-top) + 10px);
+  .poster-art {
+    margin-bottom: 4px;
+  }
+  .party-record {
+    width: 31%;
+  }
+  .flow-heading {
+    font-size: 15cqw;
+  }
+  .flow-brand {
+    color: inherit;
+    text-decoration: none;
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+  }
+  .flow-back {
+    padding: 0 8px;
+    border: none;
+    font-size: 15px;
+  }
+  .party-brand {
+    font-size: clamp(15px, 5vw, 19px);
+  }
+}
 .pp-code-row {
   display: flex;
   gap: 10px;
   align-items: stretch;
   min-width: 0;
 
-  > * { min-width: 0; }
+  > * {
+    min-width: 0;
+  }
 }
 
 // --- Boxed code input (CodeInput.js) --------------------------------------
 .pp-code {
   display: flex;
-  gap: 8px;
+  gap: clamp(4px, 1.6vw, 8px);
   flex: 1 1 0;
   min-width: 0;
 
@@ -162,13 +262,15 @@ $gutter: 24px;
     font-weight: 700;
     font-size: 22px;
     color: $primary;
-    background: rgba($text-light, .08);
-    border: 2px solid rgba($text-light, .18);
+    background: rgba($text-light, 0.08);
+    border: 2px solid rgba($text-light, 0.18);
 
-    &::placeholder { color: transparent; }
+    &::placeholder {
+      color: transparent;
+    }
 
     &:focus {
-      background: rgba($text-light, .08);
+      background: rgba($text-light, 0.08);
       border-color: $primary;
       box-shadow: none;
       color: $primary;
@@ -180,127 +282,26 @@ $gutter: 24px;
   margin: 6px 0 0;
   font-size: 13px;
   font-weight: 700;
-  color: $danger;
+  color: #ffa38d;
 }
 
 @keyframes pp-shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-6px); }
-  75% { transform: translateX(6px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pp-code.is-invalid { animation: none; }
-}
-
-// --- "How it plays" cards ------------------------------------------------
-.pp-how .pp-wrap {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.pp-how-card {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  min-width: 0;
-  padding: 15px 16px;
-  border: 2px solid $border-subtle;
-  border-radius: $border-radius;
-
-  > div { min-width: 0; }
-
-  &--accent {
-    border-color: $primary;
-    background: rgba($primary, .08);
-
-    .pp-how-num { color: $primary; }
-    .pp-how-body { color: rgba($text-light, .75); }
+  .pp-code.is-invalid {
+    animation: none;
   }
-}
-
-.pp-how-num {
-  font-size: 30px;
-  font-weight: 700;
-  line-height: .9;
-  color: $accent;
-}
-
-.pp-how-title {
-  margin: 0 0 6px;
-  font-size: 16px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .6px;
-}
-
-.pp-how-body {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 300;
-  line-height: 1.45;
-  color: $text-muted;
-}
-
-// --- Flow shell (FlowLayout.js): orange header + dark body --------------
-.flow-screen {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  background: $surface;
-}
-
-.flow-header {
-  background: $accent;
-  color: $text-dark;
-  padding: calc(env(safe-area-inset-top, 0px) + 46px) $gutter 22px;
-
-  .pp-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-}
-
-.flow-header-top {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 12px;
-}
-
-.flow-header-right {
-  display: flex;
-  justify-content: flex-end;
-}
-
-// Small brand link back to the homepage (starts over)
-.flow-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2.2px;
-  text-transform: uppercase;
-  color: inherit;
-  text-decoration: none;
-
-  &:hover {
-    color: inherit;
-    text-decoration: underline;
-  }
-}
-
-// Back button — Bootstrap outline-dark, sized by Bootstrap (btn-sm)
-.flow-back.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  font-size: 12px;
 }
 
 .flow-steps {
@@ -308,24 +309,20 @@ $gutter: 24px;
   gap: 5px;
 
   span {
-    width: 26px;
+    width: clamp(10px, 4vw, 22px);
     height: 5px;
-    background: rgba($text-dark, .25);
+    background: rgba($text-dark, 0.25);
     border-radius: 2px;
 
-    &.is-on { background: $text-dark; }
+    &.is-on {
+      background: $text-dark;
+    }
   }
-}
-
-.flow-heading {
-  @extend %poster;
-  color: $text-dark;
-  font-size: clamp(2rem, 9vw, 2.5rem); // 32 -> 40
 }
 
 .flow-body {
   flex: 1;
-  padding: 26px $gutter 40px;
+  padding: 26px $pad 40px;
 
   .pp-wrap {
     display: flex;
@@ -341,12 +338,14 @@ $gutter: 24px;
   border: 2px solid $border-input;
   color: $text-light;
 
-  &::placeholder { color: rgba($text-light, .45); }
+  &::placeholder {
+    color: rgba($text-light, 0.45);
+  }
 
   &:focus {
-    background: rgba($text-light, .1);
-    border-color: $primary;
-    box-shadow: 0 0 0 0.2rem rgba($primary, .25);
+    background: rgba($text-light, 0.1);
+    border-color: $lime;
+    box-shadow: 0 0 0 0.2rem rgba($primary, 0.25);
     color: $text-light;
   }
 }
@@ -354,13 +353,15 @@ $gutter: 24px;
 .flow-intro {
   margin: 0;
   font-size: 16px;
-  font-weight: 300;
+  font-weight: 450;
   line-height: 1.5;
-  color: rgba($text-light, .72);
+  color: rgba($text-light, 0.72);
 
   a {
-    color: $primary;
-    &:hover { color: $text-light; }
+    color: $lime;
+    &:hover {
+      color: $text-light;
+    }
   }
 }
 
@@ -377,7 +378,7 @@ $gutter: 24px;
   font-weight: 700;
   letter-spacing: 1.8px;
   text-transform: uppercase;
-  color: $text-faint;
+  color: $text-muted;
 }
 
 // Secondary button with a leading icon (Make up a name)
@@ -395,7 +396,7 @@ $gutter: 24px;
 .pp-taken {
   margin-top: 6px;
   padding-top: 18px;
-  border-top: 2px solid rgba($text-light, .12);
+  border-top: 2px solid rgba($text-light, 0.12);
 }
 
 .pp-taken-label {
@@ -404,7 +405,7 @@ $gutter: 24px;
   font-weight: 700;
   letter-spacing: 1.8px;
   text-transform: uppercase;
-  color: $accent;
+  color: $orange;
 }
 
 .pp-chips {
@@ -414,16 +415,20 @@ $gutter: 24px;
 }
 
 .pp-chip {
+  min-height: 44px;
   padding: 7px 13px;
   font-size: 13px;
-  font-weight: 300;
-  color: rgba($text-light, .7);
+  font-weight: 450;
+  color: rgba($text-light, 0.7);
   background: transparent;
-  border: 1px solid rgba($text-light, .2);
+  border: 1px solid rgba($text-light, 0.2);
   border-radius: $radius-pill;
   cursor: pointer;
 
-  &:hover { color: $text-light; border-color: rgba($text-light, .4); }
+  &:hover {
+    color: $text-light;
+    border-color: rgba($text-light, 0.4);
+  }
 }
 
 // --- Invite / share step ---------------------------------------------------
@@ -433,8 +438,267 @@ $gutter: 24px;
   font-size: 40px;
   font-weight: 800;
   letter-spacing: 4px;
-  color: $primary;
-  background: rgba($text-light, .06);
+  color: $lime;
+  background: rgba($text-light, 0.06);
   border: 2px solid $border-input;
   border-radius: $border-radius;
+}
+
+.room-header {
+  padding-top: calc(env(safe-area-inset-top) + 8px);
+  a,
+  .btn-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .btn-link {
+    padding-right: 0;
+  }
+  a {
+    display: flex;
+    min-height: 44px;
+  }
+  .btn-dark {
+    background: $ink;
+    color: $paper;
+  }
+  .room-code {
+    margin: 12px 0 18px;
+  }
+  h1 {
+    @extend %poster;
+    color: inherit;
+    font-size: min(12cqw, 54px);
+  }
+}
+
+.room-players {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow-x: auto;
+  strong {
+    margin-right: 4px;
+  }
+  span {
+    background: rgba($paper, 0.45);
+    padding: 6px 8px;
+    border-radius: 24px;
+    font-weight: 650;
+  }
+}
+
+.room-body {
+  padding: 20px $pad 40px;
+  overflow-wrap: anywhere;
+  h2 {
+    @extend %poster;
+    font-size: clamp(32px, 10cqw, 46px);
+    margin-bottom: 10px;
+  }
+  .nav-tabs {
+    border-bottom: 1px solid $border-input;
+    .nav-link {
+      min-height: 46px;
+      font-weight: 700;
+      color: $text-muted;
+      border: 0;
+      padding: 8px 12px;
+      &.active {
+        background: none;
+        color: $lime;
+        box-shadow: inset 0 -3px $lime;
+      }
+    }
+  }
+  .room-tabs {
+    background: rgba($ink, 0.7);
+    border: 1px solid $border-input;
+    border-radius: 16px;
+    padding: 4px;
+    margin-bottom: 28px;
+    li {
+      flex: 1;
+    }
+    .nav-link {
+      border-radius: 12px;
+      width: 100%;
+      padding: 6px;
+      color: $paper;
+      &.active {
+        color: $ink;
+        background: $lime;
+        box-shadow: none;
+      }
+    }
+  }
+}
+
+.song-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  .form-control {
+    min-width: 0;
+    background: $paper;
+    height: 52px;
+    font-size: 16px;
+  }
+  .btn {
+    width: 56px;
+  }
+}
+.song-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid $border-subtle;
+  padding: 12px 0;
+  img {
+    border-radius: 8px;
+  }
+  span {
+    display: block;
+    font-size: 14px;
+    color: rgba($paper, 0.75);
+  }
+  .song-credit {
+    color: $lime;
+    max-width: 24cqw;
+  }
+}
+.search-help {
+  font-size: 14px;
+  margin-top: 18px;
+  color: $text-muted;
+}
+.playlist-info {
+  margin-bottom: 24px;
+  gap: 14px;
+  h2 {
+    margin: 0;
+    line-height: 1;
+  }
+  a {
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+  }
+}
+.song-heading h3 {
+  font-size: 18px;
+  font-weight: 750;
+  margin: 0;
+}
+.party-lock {
+  background: $fill-subtle;
+  border-radius: 20px;
+  padding: 32px 22px;
+  text-align: center;
+  svg {
+    color: $lime;
+  }
+  h3 {
+    font-weight: 800;
+    margin: 12px 0;
+  }
+  div {
+    display: flex;
+    gap: 6px;
+    margin: 18px auto;
+    max-width: 240px;
+  }
+  span {
+    flex: 1;
+    height: 8px;
+    background: $border-input;
+    border-radius: 8px;
+  }
+  .filled {
+    background: $lime;
+  }
+  p {
+    color: rgba($paper, 0.8);
+    margin: 0 auto;
+    max-width: 30ch;
+  }
+}
+.reveal-name {
+  text-align: center;
+  font:
+    900 15vw/1 "Barlow Condensed",
+    sans-serif;
+  color: $lime;
+  text-transform: uppercase;
+  strong {
+    max-width: 90%;
+  }
+}
+
+.chat-sidebar.offcanvas {
+  background: $paper;
+  color: $ink;
+  .offcanvas-title {
+    color: $ink;
+    font-weight: 800;
+  }
+  .offcanvas-header {
+    padding-top: calc(16px + env(safe-area-inset-top));
+  }
+  .offcanvas-body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .chat-messages {
+    flex: 1;
+    max-height: none;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .chat-input {
+    position: static;
+    background: transparent;
+    padding: 12px 0 0;
+    .form-control {
+      background: white;
+      color: $ink;
+      min-width: 0;
+      &::placeholder {
+        color: #536760;
+      }
+    }
+    .btn {
+      background: $ink;
+      color: $paper;
+    }
+  }
+  .chat-empty {
+    text-align: center;
+    padding-top: 20vh;
+  }
+  .chat-empty strong {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 22px;
+  }
+}
+
+.submission-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: rgba($lime, 0.1);
+  color: $lime;
+  font-weight: 700;
+
+  svg { flex-shrink: 0; }
 }

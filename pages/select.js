@@ -2,21 +2,24 @@ import React, { useState, useEffect, useRef } from "react";
 import Pusher from "pusher-js";
 import { useRouter } from "next/router";
 import {
-  Row,
-  Col,
   Button,
   FormControl,
   ToastContainer,
   Spinner,
-  Card,
   Badge,
   Tab,
   Tabs,
   Offcanvas,
-  Alert,
 } from "react-bootstrap";
 import Meta from "@/compontents/Meta";
-import { siteTitle } from "@/lib/constants";
+import PartyBrand from "@/compontents/PartyBrand";
+import {
+  ChatDots,
+  BoxArrowRight,
+  MusicNoteList,
+  PlusCircle,
+  CheckCircleFill,
+} from "react-bootstrap-icons";
 import SearchSpotify from "@/compontents/SearchSpotify";
 import PlaylistInfo from "@/compontents/PlaylistInfo";
 import ChatNotifications from "@/compontents/ChatMessage";
@@ -53,7 +56,7 @@ export default function Select({
   // Whether this player has submitted their song (drives where they land and
   // whether a live reveal may pull them over to the Playlist tab).
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [showSubmittedBanner, setShowSubmittedBanner] = useState(false);
+  const roomBody = useRef(null);
   const [playlistHasNews, setPlaylistHasNews] = useState(false);
 
   // Already submitted on this device (e.g. after a refresh)? Open on Playlist.
@@ -63,7 +66,7 @@ export default function Select({
       const userSongs = JSON.parse(
         window.localStorage.getItem(`userSongs-${roomNumber}`) || "{}",
       );
-      if (userSongs[user]) {
+      if (Object.hasOwn(userSongs, user)) {
         setHasSubmitted(true);
         setActiveTab("playlist");
       }
@@ -137,7 +140,7 @@ export default function Select({
 
     // Playlist channel for handling playlist-specific events
     const playlistChannel = pusher.subscribe(
-      `presence-cache-playlist-shuffle-${roomNumber}-playlist`
+      `presence-cache-playlist-shuffle-${roomNumber}-playlist`,
     );
 
     // Only handle VIP status and playlist ID on playlist channel
@@ -152,7 +155,7 @@ export default function Select({
       setPlaylistId(data.playlistId);
       window.localStorage.setItem(
         "playlistId",
-        JSON.stringify(data.playlistId)
+        JSON.stringify(data.playlistId),
       );
     });
 
@@ -190,7 +193,7 @@ export default function Select({
       events.roomParticipantChanged(
         roomNumber,
         onlineCountRef.current,
-        peakCountRef.current
+        peakCountRef.current,
       );
       setOnlineUsers((prevUsers) => [
         ...prevUsers,
@@ -206,10 +209,10 @@ export default function Select({
       events.roomParticipantChanged(
         roomNumber,
         onlineCountRef.current,
-        peakCountRef.current
+        peakCountRef.current,
       );
       setOnlineUsers((prevUsers) =>
-        prevUsers.filter((user) => user.username !== member.info.username)
+        prevUsers.filter((user) => user.username !== member.info.username),
       );
     });
 
@@ -229,13 +232,11 @@ export default function Select({
     return () => {
       pusher.unsubscribe(`presence-playlist-shuffle-${roomNumber}`);
       pusher.unsubscribe(
-        `presence-cache-playlist-shuffle-${roomNumber}-playlist`
+        `presence-cache-playlist-shuffle-${roomNumber}-playlist`,
       );
       pusher.disconnect();
     };
   }, [user, roomNumber, playlistId]);
-
-  // Rest of the component remains the same...
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -268,13 +269,30 @@ export default function Select({
     setActiveTab(tabName);
   };
 
-  // Just added their song: take them to where the reveals happen, with a
-  // banner explaining why they moved.
   const handleSongAdded = () => {
     setHasSubmitted(true);
-    setShowSubmittedBanner(true);
-    handleTabChange("playlist");
+    setActiveTab("playlist");
+    setPlaylistHasNews(false);
+    // A long results list can leave the confirmation above the viewport.
+    roomBody.current?.scrollIntoView({ block: "start" });
+
+    // Only persist a flag. Older entries with track details still count on reload.
+    const key = `userSongs-${roomNumber}`;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "{}");
+      localStorage.setItem(key, JSON.stringify({ ...saved, [user]: true }));
+    } catch (error) {
+      console.warn("Could not save submission status", error);
+    }
+    events.tabChanged("playlist", roomNumber);
   };
+
+  const confirmation = (
+    <div className="submission-note" role="status">
+      <CheckCircleFill aria-hidden="true" size={20} />
+      You’ve already submitted a song for this party.
+    </div>
+  );
 
   // The host revealed a song. Pull players who are done over to see it, but
   // never yank someone who's still searching — just flag the tab instead.
@@ -288,12 +306,12 @@ export default function Select({
 
   const buildExitPayload = (reason) => {
     const sessionDurationSec = Math.floor(
-      (Date.now() - sessionStartTime.current) / 1000
+      (Date.now() - sessionStartTime.current) / 1000,
     );
     let songsAdded = 0;
     try {
       const userSongs = JSON.parse(
-        localStorage.getItem(`userSongs-${roomNumber}`) || "{}"
+        localStorage.getItem(`userSongs-${roomNumber}`) || "{}",
       );
       songsAdded = userSongs[user] ? 1 : 0;
     } catch (e) {
@@ -340,17 +358,17 @@ export default function Select({
 
   if (isLoading) {
     return (
-      <Row className='d-flex justify-content-center align-items-center min-vh-100'>
-        <Spinner animation='border' role='status'>
-          <span className='visually-hidden'>Loading...</span>
+      <div className="d-flex justify-content-center align-items-center min-vh-100">
+        <Spinner animation="border" role="status">
+          <span className="visually-hidden">Loading...</span>
         </Spinner>
-      </Row>
+      </div>
     );
   }
 
   return (
     <>
-      <ToastContainer position='top-end' className='position-fixed'>
+      <ToastContainer position="top-end" className="position-fixed">
         {chats.map((chat, id) => (
           <ChatNotifications chats={chat} showChat={showChat} key={id} />
         ))}
@@ -358,140 +376,119 @@ export default function Select({
 
       <Meta title={`Room ${roomNumber}`} />
 
-      <Row className='mb-1 pt-1'>
-        <Col
-          xs={12}
-          className='d-flex justify-content-center align-items-center'
-        >
-          <h1>
-            <Link href='/'>{siteTitle}</Link>
-          </h1>
-        </Col>
-      </Row>
-      <Row>
-        <Col className='text-center'>
-          <Button
-            variant='danger'
-            size='sm'
-            className='vaporwave-btn-danger mb-2'
-            onClick={handleLeaveRoom}
-          >
-            Leave Room
-          </Button>
-        </Col>
-      </Row>
-
-      <Card className='main-card mb-4'>
-        <Card.Body>
-          <Row className='align-items-center'>
-            <Col xs={12} md={4} className='text-center text-md-start'>
-              <h5 className='room-heading'>Room #{roomNumber}</h5>
-            </Col>
-            <Col xs={12} md={4} className='text-center'>
-              <Badge className='online-count-badge'>
-                {onlineUserCount} Online
-              </Badge>
-            </Col>
-            <Col
-              xs={12}
-              md={4}
-              className='text-center text-md-end mt-3 mt-md-0'
-            >
-              <Button
-                variant='secondary'
-                size='lg'
-                onClick={handleChatOpen}
-              >
-                Open Chat
-              </Button>
-            </Col>
-          </Row>
-
-          <div className='mt-3'>
-            <div className='d-flex flex-wrap gap-2 justify-content-center'>
-              {onlineUsers.map((user, index) => (
-                <Badge key={user.username} className='user-badge'>
-                  <span className='emoji-icon'>{user.icon}</span>
-                  {user.username}
-                </Badge>
-              ))}
-            </div>
+      <header className="room-header">
+        <div className="pp-wrap">
+          <div className="party-bar">
+            <Link href="/">
+              <PartyBrand />
+            </Link>
+            <Button variant="link" onClick={handleLeaveRoom}>
+              Leave <BoxArrowRight aria-hidden="true" />
+            </Button>
           </div>
-        </Card.Body>
-      </Card>
+          <div className="party-bar room-code">
+            <h1>Room {roomNumber}</h1>
+            <Button variant="dark" onClick={handleChatOpen}>
+              <ChatDots aria-hidden="true" /> Chat
+            </Button>
+          </div>
+          <div className="room-players">
+            <strong>{onlineUserCount} online</strong>
+            {onlineUsers.map((player) => (
+              <span key={player.username}>
+                {player.icon} {player.username}
+              </span>
+            ))}
+          </div>
+        </div>
+      </header>
 
-      <div className='content-tabs'>
-        <Tabs
-          activeKey={activeTab}
-          onSelect={handleTabChange}
-          className='mb-4'
-        >
-          <Tab
-            eventKey='playlist'
-            title={
-              <>
-                Playlist
-                {playlistHasNews && (
-                  <Badge bg='danger' pill className='ms-2'>
-                    New
-                  </Badge>
-                )}
-              </>
-            }
+      <div className="room-body" ref={roomBody}>
+        <div className="pp-wrap">
+          <Tabs
+            activeKey={activeTab}
+            onSelect={handleTabChange}
+            className="room-tabs"
           >
-            {showSubmittedBanner && (
-              <Alert
-                variant='success'
-                dismissible
-                onClose={() => setShowSubmittedBanner(false)}
-              >
-                <Alert.Heading>{"Your song's in! 🎉"}</Alert.Heading>
-                <p className='mb-0'>
-                  This is where the host reveals who added each song. Hang
-                  tight.
-                </p>
-              </Alert>
-            )}
-            {playlistId && (
-              <>
-                <PlaylistInfo playlistId={playlistId} />
-                <PlaylistReveal
+            <Tab
+              eventKey="playlist"
+              title={
+                <>
+                  <MusicNoteList aria-hidden="true" /> Playlist
+                  {playlistHasNews && (
+                    <Badge bg="danger" pill className="ms-2">
+                      New
+                    </Badge>
+                  )}
+                </>
+              }
+            >
+              {hasSubmitted && confirmation}
+              {playlistId && (
+                <>
+                  <PlaylistInfo playlistId={playlistId} />
+                  <PlaylistReveal
+                    playlistId={playlistId}
+                    username={user}
+                    roomNumber={roomNumber}
+                    isLeader={isLeader}
+                    initialAddedTrackIds={initialAddedTrackIds}
+                    onReveal={handleReveal}
+                  />
+                </>
+              )}
+            </Tab>
+            <Tab
+              eventKey="search"
+              title={
+                <>
+                  <PlusCircle aria-hidden="true" /> Add song
+                </>
+              }
+            >
+              {hasSubmitted ? (
+                <>
+                  {confirmation}
+                  <Button
+                    className="w-100"
+                    onClick={() => handleTabChange("playlist")}
+                  >
+                    Back to playlist
+                  </Button>
+                </>
+              ) : (
+                <SearchSpotify
                   playlistId={playlistId}
                   username={user}
                   roomNumber={roomNumber}
-                  isLeader={isLeader}
-                  initialAddedTrackIds={initialAddedTrackIds}
-                  onReveal={handleReveal}
+                  onSearchPerformed={() => {
+                    performedSearchRef.current = true;
+                  }}
+                  onSongAdded={handleSongAdded}
                 />
-              </>
-            )}
-          </Tab>
-          <Tab eventKey='search' title='Add Songs'>
-            <SearchSpotify
-              playlistId={playlistId}
-              username={user}
-              roomNumber={roomNumber}
-              onSearchPerformed={() => {
-                performedSearchRef.current = true;
-              }}
-              onSongAdded={handleSongAdded}
-              onGoToPlaylist={() => handleTabChange("playlist")}
-            />
-          </Tab>
-        </Tabs>
+              )}
+            </Tab>
+          </Tabs>
+        </div>
       </div>
 
       <Offcanvas
         show={showChat}
         onHide={() => setShowChat(false)}
-        placement='end'
-        className='chat-sidebar'
+        placement="end"
+        className="chat-sidebar"
       >
         <Offcanvas.Header closeButton>
           <Offcanvas.Title>Chat</Offcanvas.Title>
         </Offcanvas.Header>
         <Offcanvas.Body>
-          <div className='chat-messages'>
+          <div className="chat-messages">
+            {!chats.length && (
+              <p className="chat-empty">
+                <strong>Start the chat</strong>
+                Say hi or make your first guess.
+              </p>
+            )}
             {chats.map((chat, index) => (
               <div
                 key={index}
@@ -499,25 +496,26 @@ export default function Select({
                   chat.username === user ? "message-sent" : "message-received"
                 }`}
               >
-                <div className='username'>{chat.username}</div>
+                <div className="username">{chat.username}</div>
                 <div>{chat.message}</div>
               </div>
             ))}
           </div>
 
-          <form onSubmit={handleSubmit} className='chat-input w-100'>
-            <div className='d-flex gap-2'>
+          <form onSubmit={handleSubmit} className="chat-input w-100">
+            <div className="d-flex gap-2">
               <FormControl
-                type='text'
+                type="text"
                 value={messageToSend}
                 onChange={(e) => setMessageToSend(e.target.value)}
-                placeholder='Type a message...'
-                className='flex-grow-1'
+                aria-label="Message"
+                placeholder="Type a message…"
+                className="flex-grow-1"
               />
               <Button
-                type='submit'
+                type="submit"
                 disabled={!messageToSend.trim()}
-                className='vaporwave-btn-primary'
+                className="vaporwave-btn-primary"
               >
                 Send
               </Button>
@@ -528,3 +526,5 @@ export default function Select({
     </>
   );
 }
+
+Select.fullBleed = true;

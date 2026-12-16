@@ -18,7 +18,7 @@ const TAKEN_LATELY = [
   "The 90s Are Back",
 ];
 
-export default function CreatePlaylist({ playlistSelect, onBack }) {
+export default function CreatePlaylist({ playlistSelect }) {
   const [playlistName, setPlaylistName] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -87,26 +87,14 @@ export default function CreatePlaylist({ playlistSelect, onBack }) {
   return (
     <>
       <p className='flow-intro'>
-        This is what your friends see when they punch in the code.{" "}
-        {onBack ? (
-          <a
-            href='#back'
-            onClick={(e) => {
-              e.preventDefault();
-              onBack();
-            }}
-          >
-            Joining someone else&apos;s? Go back.
-          </a>
-        ) : (
-          "Joining someone else's? Use Back above."
-        )}
+        Give your shared Spotify playlist a name.
       </p>
 
       <FormControl
         size='lg'
         name='playlist-field'
-        placeholder='FRIDAY NIGHT, KITCHEN FLOOR'
+        aria-label='Party name'
+        placeholder='Friday night at home'
         value={playlistName}
         onChange={handleChange}
         maxLength={40}
@@ -142,7 +130,7 @@ export default function CreatePlaylist({ playlistSelect, onBack }) {
       {message ? <p className='flow-note'>{message}</p> : null}
 
       <div className='pp-taken'>
-        <p className='pp-taken-label'>Taken lately</p>
+        <p className='pp-taken-label'>Try a name</p>
         <div className='pp-chips'>
           {TAKEN_LATELY.map((name) => (
             <button

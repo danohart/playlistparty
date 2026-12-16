@@ -1,3 +1,4 @@
+import PartyBrand, { Record } from "./PartyBrand";
 import { Button } from "react-bootstrap";
 import { ChevronLeft } from "react-bootstrap-icons";
 
@@ -49,8 +50,7 @@ export default function FlowLayout({
                   }
                 }}
               >
-                <img src="/favicon-512x512.png" alt="" width={20} height={20} />
-                Playlist Party
+                <PartyBrand />
               </a>
               <div className="flow-header-right">
                 {step && (
@@ -63,14 +63,20 @@ export default function FlowLayout({
                     aria-label={`Step ${step} of ${totalSteps}`}
                   >
                     {Array.from({ length: totalSteps }, (_, i) => (
-                      <span key={i} className={i < step ? "is-on" : undefined} />
+                      <span
+                        key={i}
+                        className={i < step ? "is-on" : undefined}
+                      />
                     ))}
                   </div>
                 )}
               </div>
             </div>
           )}
-          <h2 className="flow-heading">{heading}</h2>
+          <div className="poster-art">
+            <h1 className="flow-heading">{heading}</h1>
+            <Record />
+          </div>
         </div>
       </header>
 
